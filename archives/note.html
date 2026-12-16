@@ -58,6 +58,15 @@
             .input-field {
                 @apply w-full p-3 border border-secondary rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent;
             }
+            .tag-chip {
+                @apply px-3 py-1 rounded-full text-sm border border-secondary bg-white text-gray-600 cursor-pointer transition-all duration-200 select-none;
+            }
+            .tag-chip:hover {
+                @apply border-accent text-accent;
+            }
+            .tag-chip-active {
+                @apply bg-accent text-white border-accent hover:text-white;
+            }
         }
     </style>
 </head>
@@ -78,6 +87,13 @@
                             placeholder="输入你想记录的内容..."
                             required
                         ></textarea>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="text-sm text-gray-600">标签</label>
+                            <span class="text-xs text-gray-400">可多选，提交时会加到内容前面</span>
+                        </div>
+                        <div id="tagContainer" class="flex flex-wrap gap-2"></div>
                     </div>
                     <div class="flex justify-end">
                         <button 
@@ -147,6 +163,37 @@
             const emptyState = document.getElementById('emptyState');
             const copyAllBtn = document.getElementById('copyAllBtn');
             const cutAllBtn = document.getElementById('cutAllBtn');
+            const tagContainer = document.getElementById('tagContainer');
+            
+            // 可选标签列表
+            const TAG_OPTIONS = ['待办', '随记', '灵感', '藏品管理系统', '华能', '莱博', '中粮'];
+            // 已选标签（按选择顺序保存）
+            const selectedTags = [];
+
+            // 渲染标签选择区
+            function renderTags() {
+                tagContainer.innerHTML = '';
+                TAG_OPTIONS.forEach(tag => {
+                    const chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'tag-chip' + (selectedTags.includes(tag) ? ' tag-chip-active' : '');
+                    chip.textContent = tag;
+                    chip.addEventListener('click', () => toggleTag(tag, chip));
+                    tagContainer.appendChild(chip);
+                });
+            }
+
+            // 切换标签选中状态
+            function toggleTag(tag, chip) {
+                const index = selectedTags.indexOf(tag);
+                if (index === -1) {
+                    selectedTags.push(tag);
+                    chip.classList.add('tag-chip-active');
+                } else {
+                    selectedTags.splice(index, 1);
+                    chip.classList.remove('tag-chip-active');
+                }
+            }
             
             // 格式化日期时间函数
             function formatDateTime(date) {
@@ -226,8 +273,12 @@
             
             // 添加笔记函数
             function addNote() {
-                const content = noteContent.value.trim();
-                if (!content) return;
+                const rawContent = noteContent.value.trim();
+                if (!rawContent) return;
+
+                // 选中的标签以 #标签 形式加到内容前面
+                const tagPrefix = selectedTags.map(tag => `#${tag}`).join(' ');
+                const content = tagPrefix ? `${tagPrefix} ${rawContent}` : rawContent;
 
                 // 创建笔记对象
                 const note = {
@@ -245,8 +296,10 @@
                 // 保存到本地存储
                 localStorage.setItem('notes', JSON.stringify(notes));
                 
-                // 清空输入框
+                // 清空输入框与已选标签
                 noteContent.value = '';
+                selectedTags.length = 0;
+                renderTags();
                 
                 // 重新加载笔记
                 loadNotes();
@@ -382,6 +435,7 @@
             cutAllBtn.addEventListener('click', cutAllNotes);
             
             // 初始化加载笔记
+            renderTags();
             loadNotes();
         });
     </script>
