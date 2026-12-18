@@ -80,14 +80,10 @@
                 <form id="noteForm" class="flex flex-col space-y-4">
                     <div>
                         
-                        <div id="categoryContainer" class="flex flex-wrap gap-2"></div>
-                    </div>
-                    <div>
-                        
                         <textarea 
                             id="noteContent" 
                             class="input-field" 
-                            rows="6" 
+                            rows="5" 
                             placeholder="输入你想记录的内容..."
                             required
                         ></textarea>
@@ -165,45 +161,16 @@
             const copyAllBtn = document.getElementById('copyAllBtn');
             const cutAllBtn = document.getElementById('cutAllBtn');
             const tagContainer = document.getElementById('tagContainer');
-            const categoryContainer = document.getElementById('categoryContainer');
             
-            // 分类与对应的可选标签
-            const CATEGORY_CONFIG = {
-                'CMS': ['待办', 'BUG', '需求', '关注', '风险', '随记'],
-                '中粮': ['待办', '需求', '随记'],
-                '华能': ['待办', '需求', '随记'],
-                '莱博': ['待办', '需求', '随记'],
-                '生活': ['随记', '亲子', '阅读'],
-            };
-            // 当前分类（默认第一个）
-            let selectedCategory = Object.keys(CATEGORY_CONFIG)[0];
+            // 可选标签
+            const TAG_LIST = ['待办', 'BUG', '需求', '关注', '风险', '随记', '亲子', '阅读', 'DPM', '中粮', '华能', '莱博'];
             // 已选标签（按选择顺序保存）
             const selectedTags = [];
 
-            // 渲染分类选择区（单选）
-            function renderCategories() {
-                categoryContainer.innerHTML = '';
-                Object.keys(CATEGORY_CONFIG).forEach(category => {
-                    const chip = document.createElement('button');
-                    chip.type = 'button';
-                    chip.className = 'tag-chip' + (category === selectedCategory ? ' tag-chip-active' : '');
-                    chip.textContent = category;
-                    chip.addEventListener('click', () => {
-                        if (selectedCategory === category) return;
-                        selectedCategory = category;
-                        // 切换分类时清空已选标签
-                        selectedTags.length = 0;
-                        renderCategories();
-                        renderTags();
-                    });
-                    categoryContainer.appendChild(chip);
-                });
-            }
-
-            // 渲染标签选择区（当前分类下的标签）
+            // 渲染标签选择区
             function renderTags() {
                 tagContainer.innerHTML = '';
-                (CATEGORY_CONFIG[selectedCategory] || []).forEach(tag => {
+                TAG_LIST.forEach(tag => {
                     const chip = document.createElement('button');
                     chip.type = 'button';
                     chip.className = 'tag-chip' + (selectedTags.includes(tag) ? ' tag-chip-active' : '');
@@ -306,8 +273,8 @@
                 const rawContent = noteContent.value.trim();
                 if (!rawContent) return;
 
-                // 分类与选中的标签都转为 #xxx 加到内容前面，首个标签前保留一个空格
-                const prefixParts = [selectedCategory, ...selectedTags].map(item => `#${item}`);
+                // 选中的标签都转为 #xxx 加到内容前面，首个标签前保留一个空格
+                const prefixParts = selectedTags.map(item => `#${item}`);
                 const content = ` ${prefixParts.join(' ')} ${rawContent}`;
 
                 // 创建笔记对象
@@ -465,7 +432,6 @@
             cutAllBtn.addEventListener('click', cutAllNotes);
             
             // 初始化加载笔记
-            renderCategories();
             renderTags();
             loadNotes();
         });
