@@ -83,7 +83,7 @@
                         <textarea 
                             id="noteContent" 
                             class="input-field" 
-                            rows="5" 
+                            rows="7" 
                             placeholder="输入你想记录的内容..."
                             required
                         ></textarea>
@@ -163,9 +163,32 @@
             const tagContainer = document.getElementById('tagContainer');
             
             // 可选标签
-            const TAG_LIST = ['待办', 'BUG', '需求', '关注', '风险', '随记', '亲子', '阅读', 'DPM', '中粮', '华能', '莱博'];
+            const TAG_LIST = ['待办', 'BUG', '需求', '关注', '风险', '随记', '亲子', '阅读', 'DPM', 'CMS', '中粮', '华能', '莱博'];
             // 已选标签（按选择顺序保存）
             const selectedTags = [];
+            // 已选标签的本地存储键名
+            const SELECTED_TAGS_KEY = 'selectedTags';
+
+            // 读取上次选中的标签作为默认选中
+            function loadSelectedTags() {
+                let saved = [];
+                try {
+                    saved = JSON.parse(localStorage.getItem(SELECTED_TAGS_KEY)) || [];
+                } catch (err) {
+                    saved = [];
+                }
+                if (!Array.isArray(saved)) return;
+                saved.forEach(tag => {
+                    if (TAG_LIST.includes(tag) && !selectedTags.includes(tag)) {
+                        selectedTags.push(tag);
+                    }
+                });
+            }
+
+            // 保存当前选中的标签
+            function saveSelectedTags() {
+                localStorage.setItem(SELECTED_TAGS_KEY, JSON.stringify(selectedTags));
+            }
 
             // 渲染标签选择区
             function renderTags() {
@@ -190,6 +213,7 @@
                     selectedTags.splice(index, 1);
                     chip.classList.remove('tag-chip-active');
                 }
+                saveSelectedTags();
             }
             
             // 格式化日期时间函数
@@ -293,12 +317,8 @@
                 // 保存到本地存储
                 localStorage.setItem('notes', JSON.stringify(notes));
                 
-                // 清空输入框与已选标签
+                // 清空输入框，保留已选标签作为下次记录的默认标签
                 noteContent.value = '';
-                selectedTags.length = 0;
-                renderTags();
-                
-                // 重新加载笔记
                 loadNotes();
                 
                 // 聚焦回输入框
@@ -432,6 +452,7 @@
             cutAllBtn.addEventListener('click', cutAllNotes);
             
             // 初始化加载笔记
+            loadSelectedTags();
             renderTags();
             loadNotes();
         });

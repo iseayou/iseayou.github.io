@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>工作台 - 任务与随手记</title>
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        secondary: '#64748b',
+                        accent: '#64748b',
+                        success: '#10b981',
+                        warning: '#f59e0b',
+                        danger: '#ef4444',
+                        neutral: '#f8fafc'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .card {
+                @apply bg-white rounded-xl p-4 shadow-sm border border-slate-200;
+            }
+            .btn-transition {
+                @apply transition-all duration-300 ease-in-out;
+            }
+            .status-badge {
+                @apply px-2 py-1 rounded-full text-xs font-medium;
+            }
+            .input-field {
+                @apply w-full py-2 px-3 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent;
+            }
+            .tag-chip {
+                @apply px-2 py-1 rounded-full text-sm leading-tight border border-slate-200 bg-white text-gray-600 cursor-pointer transition-all duration-200 select-none whitespace-nowrap;
+            }
+            .tag-chip:hover {
+                @apply border-accent text-accent;
+            }
+            .tag-chip-active {
+                @apply bg-accent text-white border-accent hover:text-white;
+            }
+            .tab-btn {
+                @apply flex-1 px-4 py-2 rounded-lg text-sm font-medium btn-transition text-gray-600 hover:bg-slate-50;
+            }
+            .tab-btn-active {
+                @apply bg-primary text-white hover:bg-blue-600 shadow-sm;
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .slide-in {
+            animation: slideIn 0.3s ease-in-out;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(-20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+    <div class="container mx-auto px-3 py-4 max-w-5xl">
+
+        
+
+        <!-- 当前任务状态 -->
+        <section id="current-task-section" class="hidden mb-4 bg-white rounded-xl p-4 shadow-md border-l-4 border-primary">
+            <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold text-gray-800 flex items-center">
+                    <i class="fa fa-play-circle text-primary mr-2"></i>
+                    当前任务
+                </h2>
+                <span id="current-task-timer" class="text-xl font-mono font-bold text-primary">00:00:00</span>
+            </div>
+            <div class="mt-1 flex items-end justify-between gap-3">
+                <div>
+                    <h3 id="current-task-name" class="text-base font-medium text-gray-800"></h3>
+                    <p class="text-xs text-gray-500 mt-1">
+                        <span id="current-task-start-time"></span> 开始
+                    </p>
+                </div>
+                <button id="end-task-btn" class="bg-gray-800 hover:bg-gray-700 text-white px-4 py-1.5 rounded-lg text-sm font-medium btn-transition">
+                    结束任务
+                </button>
+            </div>
+        </section>
+
+        <!-- 标签页切换 -->
+        <div class="flex bg-white rounded-xl p-1 shadow-sm border border-slate-200 mb-4 gap-1">
+            <button type="button" class="tab-btn tab-btn-active" data-tab="tasks">
+                <i class="fa fa-list-ul mr-1"></i> 任务
+            </button>
+            <button type="button" class="tab-btn" data-tab="notes">
+                <i class="fa fa-book mr-1"></i> 随手记录
+            </button>
+        </div>
+
+        <main>
+            <!-- ============ 任务面板 ============ -->
+            <div id="panel-tasks">
+                <!-- 任务清单 -->
+                <section class="card mb-4">
+                    <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
+                        <h2 class="text-lg font-semibold text-gray-800 flex items-center">
+                            <i class="fa fa-list-ul text-primary mr-2"></i>
+                            任务清单
+                        </h2>
+                        <div class="flex flex-wrap gap-2">
+                            <button id="create-task-btn" class="bg-primary hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium btn-transition flex items-center">
+                                <i class="fa fa-plus mr-1"></i>
+                                创建任务
+                            </button>
+                            <button id="export-tasks-btn" class="bg-secondary hover:bg-slate-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium btn-transition flex items-center">
+                                <i class="fa fa-download mr-1"></i>
+                                导出清单
+                            </button>
+                            <button id="copy-records-btn" class="bg-secondary hover:bg-slate-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium btn-transition flex items-center">
+                                <i class="fa fa-copy mr-1"></i>
+                                复制记录
+                            </button>
+                            <button id="clear-tasks-btn" class="text-sm text-gray-500 hover:text-danger flex items-center btn-transition px-3 py-1.5 rounded-lg">
+                                <i class="fa fa-trash-o mr-1"></i>
+                                清除所有
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="tasks-container" class="space-y-3">
+                        <div id="no-tasks-message" class="text-center py-8 text-gray-500">
+                            <i class="fa fa-clipboard text-4xl mb-3"></i>
+                            <p>暂无任务，创建一个新任务开始吧！</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 任务记录 -->
+                <section class="card">
+                    <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
+                        <div>
+                            <h2 class="text-lg font-semibold text-gray-800 flex items-center">
+                                <i class="fa fa-history text-primary mr-2"></i>
+                                任务记录
+                            </h2>
+                            <div class="flex items-center mt-1">
+                                <i class="fa fa-clock-o text-primary mr-1"></i>
+                                <span class="text-sm text-gray-600">今日累计工作时长：</span>
+                                <span class="text-base font-bold text-gray-800 ml-1" id="today-total-time">00:00</span>
+                            </div>
+                        </div>
+                        <button id="clear-records-btn" class="text-sm text-gray-500 hover:text-danger flex items-center btn-transition px-3 py-1.5 rounded-lg">
+                            <i class="fa fa-trash-o mr-1"></i>
+                            清除所有
+                        </button>
+                    </div>
+
+                    <div id="records-container" class="space-y-3">
+                        <div id="no-records-message" class="text-center py-8 text-gray-500">
+                            <i class="fa fa-clock-o text-4xl mb-3"></i>
+                            <p>暂无任务记录</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ============ 随手记录面板 ============ -->
+            <div id="panel-notes" class="hidden">
+                <!-- 输入区域 -->
+                <section class="card mb-4">
+                    <form id="noteForm" class="flex flex-col space-y-2">
+                        <textarea
+                            id="noteContent"
+                            class="input-field"
+                            rows="6"
+                            placeholder="输入你想记录的内容..."
+                            required
+                        ></textarea>
+                        <div id="tagContainer" class="flex flex-wrap gap-1"></div>
+                        <div class="flex justify-end">
+                            <button type="submit" id="submitBtn" class="bg-primary hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium btn-transition">
+                                <i class="fa fa-plus mr-1"></i> 添加记录
+                            </button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- 记录展示区域 -->
+                <section class="card">
+                    <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
+                        <h2 class="text-lg font-semibold text-gray-800 flex items-center">
+                            <i class="fa fa-book text-primary mr-2"></i>
+                            笔记记录
+                        </h2>
+                        <div class="flex items-center gap-2">
+                            <span id="noteCount" class="text-sm text-gray-500">共 0 条记录</span>
+                            <button type="button" id="copyAllBtn" class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium btn-transition">
+                                复制
+                            </button>
+                            <button type="button" id="cutAllBtn" class="bg-orange-500 hover:bg-orange-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium btn-transition">
+                                剪贴
+                            </button>
+                            <button type="button" id="clearAllBtn" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium btn-transition">
+                                清空
+                            </button>
+                        </div>
+                    </div>
+                    <div id="notesContainer" class="space-y-3">
+                        <div class="text-center text-gray-500 py-8" id="emptyState">
+                            <i class="fa fa-book text-4xl mb-3"></i>
+                            <p>暂无记录，开始添加你的第一条笔记吧！</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <footer class="mt-8 text-center text-sm text-gray-500">
+            <p>工作台 · 本地任务与笔记 &copy; 2025</p>
+        </footer>
+    </div>
+
+    <!-- 创建任务模态框 -->
+    <div id="create-task-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl p-6 max-w-md w-full mx-4 fade-in">
+            <h3 class="text-xl font-semibold text-gray-800 mb-4">创建新任务</h3>
+            <form id="create-task-form" class="space-y-4">
+                <div>
+                    <label for="create-task-name" class="block text-sm font-medium text-gray-700 mb-1">任务名称</label>
+                    <input type="text" id="create-task-name" name="task-name" placeholder="输入任务名称"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-all">
+                </div>
+
+                <div>
+                    <label for="create-task-time" class="block text-sm font-medium text-gray-700 mb-1">计划用时（分钟）</label>
+                    <input type="number" id="create-task-time" name="task-time" placeholder="预计完成时间" min="1"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-all">
+                </div>
+
+                <div class="flex space-x-3 pt-2">
+                    <button type="submit" class="flex-1 py-3 px-4 bg-primary hover:bg-blue-600 text-white rounded-lg font-medium btn-transition">
+                        创建任务
+                    </button>
+
+                    <button type="button" id="cancel-create-task-btn" class="flex-1 py-3 px-4 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-lg font-medium btn-transition">
+                        取消
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 结束任务模态框 -->
+    <div id="end-task-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl p-6 max-w-md w-full mx-4 fade-in">
+            <h3 class="text-xl font-semibold text-gray-800 mb-4">结束当前任务</h3>
+            <p class="text-gray-600 mb-6">请选择结束任务的方式：</p>
+
+            <div class="space-y-3">
+                <button id="complete-task-btn" class="w-full py-3 px-4 bg-success hover:bg-green-600 text-white rounded-lg font-medium btn-transition flex items-center justify-center">
+                    <i class="fa fa-check-circle mr-2"></i>
+                    完成任务
+                </button>
+
+                <button id="pause-task-btn" class="w-full py-3 px-4 bg-warning hover:bg-amber-600 text-white rounded-lg font-medium btn-transition flex items-center justify-center">
+                    <i class="fa fa-pause-circle mr-2"></i>
+                    暂停任务
+                </button>
+
+                <button id="cancel-task-btn" class="w-full py-3 px-4 bg-danger hover:bg-red-600 text-white rounded-lg font-medium btn-transition flex items-center justify-center">
+                    <i class="fa fa-times-circle mr-2"></i>
+                    取消任务
+                </button>
+            </div>
+
+            <div class="mt-6 text-right">
+                <button id="close-modal-btn" class="text-gray-500 hover:text-gray-700 font-medium btn-transition">
+                    取消
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑记录模态框 -->
+    <div id="edit-record-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl p-6 max-w-md w-full mx-4 fade-in">
+            <h3 class="text-xl font-semibold text-gray-800 mb-4">编辑任务记录</h3>
+            <form id="edit-record-form" class="space-y-4">
+                <input type="hidden" id="edit-record-id">
+
+                <div>
+                    <label for="edit-record-task-name" class="block text-sm font-medium text-gray-700 mb-1">任务名称</label>
+                    <input type="text" id="edit-record-task-name" readonly class="w-full px-4 py-2 bg-gray-100 border border-gray-300 rounded-lg">
+                </div>
+
+                <div>
+                    <label for="edit-record-start-datetime" class="block text-sm font-medium text-gray-700 mb-1">开始时间</label>
+                    <input type="datetime-local" id="edit-record-start-datetime" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-all">
+                </div>
+
+                <div>
+                    <label for="edit-record-end-datetime" class="block text-sm font-medium text-gray-700 mb-1">结束时间</label>
+                    <input type="datetime-local" id="edit-record-end-datetime" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-all">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">用时</label>
+                    <p id="edit-record-duration" class="text-lg font-medium text-primary"></p>
+                </div>
+
+                <div class="flex space-x-3 pt-2">
+                    <button type="submit" class="flex-1 py-3 px-4 bg-primary hover:bg-blue-600 text-white rounded-lg font-medium btn-transition">
+                        保存修改
+                    </button>
+
+                    <button type="button" id="cancel-edit-record-btn" class="flex-1 py-3 px-4 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-lg font-medium btn-transition">
+                        取消
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 确认清除模态框 -->
+    <div id="confirm-clear-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl p-6 max-w-md w-full mx-4 fade-in">
+            <h3 class="text-xl font-semibold text-gray-800 mb-2">确认清除</h3>
+            <p id="confirm-clear-message" class="text-gray-600 mb-6">您确定要清除所有内容吗？此操作不可恢复。</p>
+
+            <div class="flex space-x-3">
+                <button id="confirm-clear-yes-btn" class="flex-1 py-3 px-4 bg-danger hover:bg-red-600 text-white rounded-lg font-medium btn-transition">
+                    确认清除
+                </button>
+
+                <button id="confirm-clear-no-btn" class="flex-1 py-3 px-4 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-lg font-medium btn-transition">
+                    取消
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            /* ================= 通用工具函数 ================= */
+            function formatDateTime(date) {
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                const hours = String(date.getHours()).padStart(2, '0');
+                const minutes = String(date.getMinutes()).padStart(2, '0');
+                const seconds = String(date.getSeconds()).padStart(2, '0');
+                return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+            }
+
+            function formatDate(date) {
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            }
+
+            function formatTimeShort(date) {
+                const hours = String(date.getHours()).padStart(2, '0');
+                const minutes = String(date.getMinutes()).padStart(2, '0');
+                return `${hours}:${minutes}`;
+            }
+
+            function formatDateTimeLocal(date) {
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                const hours = String(date.getHours()).padStart(2, '0');
+                const minutes = String(date.getMinutes()).padStart(2, '0');
+                return `${year}-${month}-${day}T${hours}:${minutes}`;
+            }
+
+            function formatTimer(seconds) {
+                const hrs = Math.floor(seconds / 3600);
+                const mins = Math.floor((seconds % 3600) / 60);
+                const secs = seconds % 60;
+                return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            }
+
+            function formatTimeFromMinutes(minutes) {
+                const hrs = Math.floor(minutes / 60);
+                const mins = minutes % 60;
+                return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+            }
+
+            function escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            /* ================= 标签页切换 ================= */
+            const tabButtons = document.querySelectorAll('[data-tab]');
+            tabButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    tabButtons.forEach(b => b.classList.toggle('tab-btn-active', b === btn));
+                    const active = btn.dataset.tab;
+                    document.getElementById('panel-tasks').classList.toggle('hidden', active !== 'tasks');
+                    document.getElementById('panel-notes').classList.toggle('hidden', active !== 'notes');
+                });
+            });
+
+            /* ================= 任务模块 ================= */
+            const taskState = {
+                tasks: [],
+                records: [],
+                currentTask: null,
+                timerInterval: null,
+                currentTaskStartTime: null,
+                currentTaskElapsedTime: 0,
+                clearTarget: null
+            };
+
+            const el = {
+                // 当前任务
+                currentTaskSection: document.getElementById('current-task-section'),
+                currentTaskName: document.getElementById('current-task-name'),
+                currentTaskStartTime: document.getElementById('current-task-start-time'),
+                currentTaskTimer: document.getElementById('current-task-timer'),
+                endTaskBtn: document.getElementById('end-task-btn'),
+
+                // 任务清单
+                tasksContainer: document.getElementById('tasks-container'),
+                noTasksMessage: document.getElementById('no-tasks-message'),
+                createTaskBtn: document.getElementById('create-task-btn'),
+                exportTasksBtn: document.getElementById('export-tasks-btn'),
+                copyRecordsBtn: document.getElementById('copy-records-btn'),
+                clearTasksBtn: document.getElementById('clear-tasks-btn'),
+
+                // 任务记录
+                recordsContainer: document.getElementById('records-container'),
+                noRecordsMessage: document.getElementById('no-records-message'),
+                todayTotalTime: document.getElementById('today-total-time'),
+                clearRecordsBtn: document.getElementById('clear-records-btn'),
+
+                // 创建任务模态框
+                createTaskModal: document.getElementById('create-task-modal'),
+                createTaskForm: document.getElementById('create-task-form'),
+                createTaskName: document.getElementById('create-task-name'),
+                createTaskTime: document.getElementById('create-task-time'),
+                cancelCreateTaskBtn: document.getElementById('cancel-create-task-btn'),
+
+                // 结束任务模态框
+                endTaskModal: document.getElementById('end-task-modal'),
+                completeTaskBtn: document.getElementById('complete-task-btn'),
+                pauseTaskBtn: document.getElementById('pause-task-btn'),
+                cancelTaskBtn: document.getElementById('cancel-task-btn'),
+                closeModalBtn: document.getElementById('close-modal-btn'),
+
+                // 编辑记录模态框
+                editRecordModal: document.getElementById('edit-record-modal'),
+                editRecordForm: document.getElementById('edit-record-form'),
+                editRecordId: document.getElementById('edit-record-id'),
+                editRecordTaskName: document.getElementById('edit-record-task-name'),
+                editRecordStartDatetime: document.getElementById('edit-record-start-datetime'),
+                editRecordEndDatetime: document.getElementById('edit-record-end-datetime'),
+                editRecordDuration: document.getElementById('edit-record-duration'),
+                cancelEditRecordBtn: document.getElementById('cancel-edit-record-btn'),
+
+                // 确认清除模态框
+                confirmClearModal: document.getElementById('confirm-clear-modal'),
+                confirmClearMessage: document.getElementById('confirm-clear-message'),
+                confirmClearYesBtn: document.getElementById('confirm-clear-yes-btn'),
+                confirmClearNoBtn: document.getElementById('confirm-clear-no-btn')
+            };
+
+            function loadTaskData() {
+                try {
+                    const savedTasks = localStorage.getItem('dayAppTasks');
+                    const savedRecords = localStorage.getItem('dayAppRecords');
+
+                    if (savedTasks) {
+                        taskState.tasks = JSON.parse(savedTasks).map(task => ({
+                            ...task,
+                            createdAt: new Date(task.createdAt),
+                            updatedAt: new Date(task.updatedAt)
+                        }));
+                    }
+
+                    if (savedRecords) {
+                        taskState.records = JSON.parse(savedRecords).map(record => ({
+                            ...record,
+                            startTime: new Date(record.startTime),
+                            endTime: new Date(record.endTime)
+                        }));
+                    }
+                } catch (error) {
+                    console.error('加载任务数据失败:', error);
+                }
+            }
+
+            function saveTaskData() {
+                try {
+                    localStorage.setItem('dayAppTasks', JSON.stringify(taskState.tasks));
+                    localStorage.setItem('dayAppRecords', JSON.stringify(taskState.records));
+                } catch (error) {
+                    console.error('保存任务数据失败:', error);
+                }
+            }
+
+            function bindTaskEvents() {
+                el.createTaskBtn.addEventListener('click', showCreateTaskModal);
+                el.createTaskForm.addEventListener('submit', handleCreateTaskSubmit);
+                el.cancelCreateTaskBtn.addEventListener('click', hideCreateTaskModal);
+
+                el.endTaskBtn.addEventListener('click', showEndTaskModal);
+                el.completeTaskBtn.addEventListener('click', () => endTask('completed'));
+                el.pauseTaskBtn.addEventListener('click', () => endTask('paused'));
+                el.cancelTaskBtn.addEventListener('click', () => endTask('cancelled'));
+                el.closeModalBtn.addEventListener('click', hideEndTaskModal);
+
+                el.clearTasksBtn.addEventListener('click', () => showConfirmClear('tasks'));
+                el.clearRecordsBtn.addEventListener('click', () => showConfirmClear('records'));
+                el.confirmClearYesBtn.addEventListener('click', handleConfirmClear);
+                el.confirmClearNoBtn.addEventListener('click', hideConfirmClearModal);
+
+                el.editRecordForm.addEventListener('submit', handleEditRecordSubmit);
+                el.cancelEditRecordBtn.addEventListener('click', hideEditRecordModal);
+                el.editRecordStartDatetime.addEventListener('change', updateEditRecordDuration);
+                el.editRecordEndDatetime.addEventListener('change', updateEditRecordDuration);
+
+                el.exportTasksBtn.addEventListener('click', exportTasks);
+                el.copyRecordsBtn.addEventListener('click', copyRecords);
+            }
+
+            // 显示 / 隐藏创建任务模态框
+            function showCreateTaskModal() {
+                el.createTaskModal.classList.remove('hidden');
+                el.createTaskName.focus();
+            }
+
+            function hideCreateTaskModal() {
+                el.createTaskModal.classList.add('hidden');
+                el.createTaskForm.reset();
+            }
+
+            function handleCreateTaskSubmit(e) {
+                e.preventDefault();
+
+                const name = el.createTaskName.value.trim();
+                const plannedTime = parseInt(el.createTaskTime.value);
+
+                if (!name || isNaN(plannedTime) || plannedTime <= 0) {
+                    alert('请输入有效的任务名称和计划用时');
+                    return;
+                }
+
+                const newTask = {
+                    id: Date.now().toString(36) + Math.random().toString(36).substr(2, 5),
+                    name,
+                    plannedTime,
+                    actualTime: 0,
+                    status: 'notStarted',
+                    createdAt: new Date(),
+                    updatedAt: new Date()
+                };
+
+                taskState.tasks.push(newTask);
+                saveTaskData();
+                renderTasks();
+                updateTodayTotalTime();
+                hideCreateTaskModal();
+            }
+
+            // 开始任务（若有其他任务正在进行，先自动暂停）
+            function startTask(taskId) {
+                const task = taskState.tasks.find(t => t.id === taskId);
+                if (!task) return;
+
+                if (taskState.currentTask && taskState.currentTask.id !== taskId) {
+                    endTask('paused');
+                }
+
+                task.status = 'inProgress';
+                task.updatedAt = new Date();
+
+                taskState.currentTask = task;
+                taskState.currentTaskStartTime = new Date();
+                taskState.currentTaskElapsedTime = 0;
+
+                el.currentTaskName.textContent = task.name;
+                el.currentTaskStartTime.textContent = formatDateTime(taskState.currentTaskStartTime);
+                el.currentTaskTimer.textContent = '00:00:00';
+                el.currentTaskSection.classList.remove('hidden');
+
+                startTimer();
+                saveTaskData();
+                renderTasks();
+            }
+
+            function startTimer() {
+                stopTimer();
+                taskState.timerInterval = setInterval(() => {
+                    taskState.currentTaskElapsedTime++;
+                    el.currentTaskTimer.textContent = formatTimer(taskState.currentTaskElapsedTime);
+                }, 1000);
+            }
+
+            function stopTimer() {
+                if (taskState.timerInterval) {
+                    clearInterval(taskState.timerInterval);
+                    taskState.timerInterval = null;
+                }
+            }
+
+            function showEndTaskModal() {
+                el.endTaskModal.classList.remove('hidden');
+            }
+
+            function hideEndTaskModal() {
+                el.endTaskModal.classList.add('hidden');
+            }
+
+            // 结束当前任务
+            function endTask(endType) {
+                if (!taskState.currentTask) return;
+
+                const endTime = new Date();
+                const duration = Math.floor((endTime - taskState.currentTaskStartTime) / 1000 / 60);
+
+                const task = taskState.currentTask;
+                task.actualTime += duration;
+                task.updatedAt = endTime;
+
+                if (endType === 'completed') {
+                    task.status = 'completed';
+                } else if (endType === 'cancelled') {
+                    task.status = 'cancelled';
+                }
+
+                const record = {
+                    id: Date.now().toString(36) + Math.random().toString(36).substr(2, 5),
+                    taskId: task.id,
+                    taskName: task.name,
+                    startTime: taskState.currentTaskStartTime,
+                    endTime: endTime,
+                    duration: duration,
+                    endType: endType
+                };
+
+                taskState.records.unshift(record);
+
+                taskState.currentTask = null;
+                taskState.currentTaskStartTime = null;
+                taskState.currentTaskElapsedTime = 0;
+
+                stopTimer();
+                el.currentTaskSection.classList.add('hidden');
+                hideEndTaskModal();
+
+                saveTaskData();
+                renderTasks();
+                renderRecords();
+                updateTodayTotalTime();
+            }
+
+            function showConfirmClear(target) {
+                taskState.clearTarget = target;
+                el.confirmClearMessage.textContent = target === 'tasks'
+                    ? '您确定要清除所有任务吗？此操作不可恢复。'
+                    : '您确定要清除所有任务记录吗？此操作不可恢复。';
+                el.confirmClearModal.classList.remove('hidden');
+            }
+
+            function hideConfirmClearModal() {
+                el.confirmClearModal.classList.add('hidden');
+            }
+
+            function handleConfirmClear() {
+                if (taskState.clearTarget === 'tasks') {
+                    if (taskState.currentTask) {
+                        endTask('cancelled');
+                    }
+                    taskState.tasks = [];
+                    renderTasks();
+                } else {
+                    taskState.records = [];
+                    renderRecords();
+                }
+
+                updateTodayTotalTime();
+                saveTaskData();
+                hideConfirmClearModal();
+            }
+
+            // 渲染任务清单（已完成的任务不再显示）
+            function renderTasks() {
+                const activeTasks = taskState.tasks.filter(task => task.status !== 'completed');
+
+                if (activeTasks.length === 0) {
+                    el.tasksContainer.innerHTML = '';
+                    el.noTasksMessage.classList.remove('hidden');
+                    el.tasksContainer.appendChild(el.noTasksMessage);
+                    return;
+                }
+
+                el.noTasksMessage.classList.add('hidden');
+                el.tasksContainer.innerHTML = '';
+
+                activeTasks.forEach(task => {
+                    const taskElement = document.createElement('div');
+                    taskElement.className = 'bg-slate-50 rounded-lg p-4 slide-in';
+
+                    const statusText = {
+                        'notStarted': '未开始',
+                        'inProgress': '进行中',
+                        'completed': '已完成',
+                        'cancelled': '已取消'
+                    }[task.status];
+
+                    const statusClass = {
+                        'notStarted': 'bg-gray-200 text-gray-700',
+                        'inProgress': 'bg-blue-100 text-blue-700',
+                        'completed': 'bg-green-100 text-green-700',
+                        'cancelled': 'bg-red-100 text-red-700'
+                    }[task.status];
+
+                    const progressPercent = task.plannedTime > 0
+                        ? Math.min(Math.round((task.actualTime / task.plannedTime) * 100), 100)
+                        : 0;
+
+                    const isCurrent = taskState.currentTask && taskState.currentTask.id === task.id;
+
+                    taskElement.innerHTML = `
+                        <div class="flex justify-between items-start">
+                            <div class="flex-1">
+                                <div class="flex items-center flex-wrap gap-2">
+                                    <h3 class="font-medium text-gray-800">${escapeHtml(task.name)}</h3>
+                                    ${(task.status === 'notStarted' || task.status === 'inProgress') && !isCurrent ? `
+                                        <button class="bg-primary hover:bg-blue-600 text-white px-3 py-1 rounded-lg text-xs font-medium btn-transition"
+                                                onclick="startTask('${task.id}')">
+                                            开始处理
+                                        </button>
+                                    ` : ''}
+                                </div>
+                                <div class="flex items-center flex-wrap mt-1 text-sm gap-x-2">
+                                    <span class="status-badge ${statusClass}">${statusText}</span>
+                                    <span class="text-gray-500">计划: ${task.plannedTime}分钟</span>
+                                    <span class="text-gray-300">|</span>
+                                    <span class="text-gray-500">已用: ${task.actualTime}分钟</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-3">
+                            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                <div class="bg-primary h-2.5 rounded-full" style="width: ${progressPercent}%"></div>
+                            </div>
+                            <div class="flex justify-between mt-1 text-xs text-gray-500">
+                                <span>${progressPercent}%</span>
+                                <span>${task.actualTime}/${task.plannedTime}分钟</span>
+                            </div>
+                        </div>
+                    `;
+
+                    el.tasksContainer.appendChild(taskElement);
+                });
+            }
+
+            // 渲染任务记录
+            function renderRecords() {
+                if (taskState.records.length === 0) {
+                    el.recordsContainer.innerHTML = '';
+                    el.noRecordsMessage.classList.remove('hidden');
+                    el.recordsContainer.appendChild(el.noRecordsMessage);
+                    return;
+                }
+
+                el.noRecordsMessage.classList.add('hidden');
+                el.recordsContainer.innerHTML = '';
+
+                taskState.records.forEach(record => {
+                    const recordElement = document.createElement('div');
+                    recordElement.className = 'bg-slate-50 rounded-lg p-4 slide-in';
+
+                    const endTypeText = {
+                        'completed': '已完成',
+                        'paused': '已暂停',
+                        'cancelled': '已取消'
+                    }[record.endType];
+
+                    const endTypeClass = {
+                        'completed': 'text-success',
+                        'paused': 'text-warning',
+                        'cancelled': 'text-danger'
+                    }[record.endType];
+
+                    const timeRange = `${formatDate(record.startTime)} ${formatTimeShort(record.startTime)}-${formatTimeShort(record.endTime)}`;
+
+                    recordElement.innerHTML = `
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h3 class="font-medium text-gray-800">${escapeHtml(record.taskName)}</h3>
+                                <div class="flex items-center flex-wrap mt-1 text-sm gap-x-2">
+                                    <span class="${endTypeClass} font-medium">${endTypeText}</span>
+                                    <span class="text-gray-500">${timeRange}</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center">
+                                <span class="text-gray-700 font-medium mr-3">${record.duration}分钟</span>
+                                <button class="text-primary hover:text-blue-700" onclick="showEditRecordModal('${record.id}')">
+                                    <i class="fa fa-pencil"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+
+                    el.recordsContainer.appendChild(recordElement);
+                });
+            }
+
+            // 更新今日累计用时
+            function updateTodayTotalTime() {
+                const today = new Date().toDateString();
+
+                const todayRecords = taskState.records.filter(record => {
+                    return new Date(record.startTime).toDateString() === today;
+                });
+
+                let totalMinutes = todayRecords.reduce((total, record) => total + record.duration, 0);
+
+                if (taskState.currentTask && taskState.currentTaskStartTime) {
+                    totalMinutes += Math.floor(taskState.currentTaskElapsedTime / 60);
+                }
+
+                el.todayTotalTime.textContent = formatTimeFromMinutes(totalMinutes);
+            }
+
+            function showEditRecordModal(recordId) {
+                const record = taskState.records.find(r => r.id === recordId);
+                if (!record) return;
+
+                el.editRecordId.value = record.id;
+                el.editRecordTaskName.value = record.taskName;
+                el.editRecordStartDatetime.value = formatDateTimeLocal(record.startTime);
+                el.editRecordEndDatetime.value = formatDateTimeLocal(record.endTime);
+
+                updateEditRecordDuration();
+                el.editRecordModal.classList.remove('hidden');
+            }
+
+            function hideEditRecordModal() {
+                el.editRecordModal.classList.add('hidden');
+                el.editRecordForm.reset();
+            }
+
+            function updateEditRecordDuration() {
+                const startTime = new Date(el.editRecordStartDatetime.value);
+                const endTime = new Date(el.editRecordEndDatetime.value);
+
+                if (isNaN(startTime.getTime()) || isNaN(endTime.getTime())) {
+                    el.editRecordDuration.textContent = '请选择有效的开始和结束时间';
+                    return;
+                }
+
+                if (endTime < startTime) {
+                    el.editRecordDuration.textContent = '结束时间不能早于开始时间';
+                    el.editRecordDuration.classList.add('text-danger');
+                    return;
+                }
+
+                const durationMinutes = Math.floor((endTime - startTime) / 1000 / 60);
+                el.editRecordDuration.textContent = `${durationMinutes}分钟`;
+                el.editRecordDuration.classList.remove('text-danger');
+            }
+
+            function handleEditRecordSubmit(e) {
+                e.preventDefault();
+
+                const recordId = el.editRecordId.value;
+                const record = taskState.records.find(r => r.id === recordId);
+                if (!record) return;
+
+                const newStartTime = new Date(el.editRecordStartDatetime.value);
+                const newEndTime = new Date(el.editRecordEndDatetime.value);
+
+                if (isNaN(newStartTime.getTime()) || isNaN(newEndTime.getTime())) {
+                    alert('请选择有效的开始和结束时间');
+                    return;
+                }
+
+                if (newEndTime < newStartTime) {
+                    alert('结束时间不能早于开始时间');
+                    return;
+                }
+
+                record.startTime = newStartTime;
+                record.endTime = newEndTime;
+                record.duration = Math.floor((newEndTime - newStartTime) / 1000 / 60);
+
+                updateTaskActualTime(record.taskId);
+
+                saveTaskData();
+                renderRecords();
+                renderTasks();
+                updateTodayTotalTime();
+                hideEditRecordModal();
+            }
+
+            // 根据记录重新计算任务的实际用时
+            function updateTaskActualTime(taskId) {
+                const task = taskState.tasks.find(t => t.id === taskId);
+                if (!task) return;
+
+                const taskRecords = taskState.records.filter(record => record.taskId === taskId);
+                task.actualTime = taskRecords.reduce((total, record) => total + record.duration, 0);
+                task.updatedAt = new Date();
+            }
+
+            // 导出任务清单（CSV）
+            function exportTasks() {
+                if (taskState.tasks.length === 0) {
+                    alert('暂无任务可导出');
+                    return;
+                }
+
+                let csvContent = "任务名称,计划用时(分钟),实际用时(分钟),状态,创建时间,更新时间\n";
+
+                taskState.tasks.forEach(task => {
+                    const statusText = {
+                        'notStarted': '未开始',
+                        'inProgress': '进行中',
+                        'completed': '已完成',
+                        'cancelled': '已取消'
+                    }[task.status];
+
+                    csvContent += `"${task.name}",${task.plannedTime},${task.actualTime},"${statusText}","${formatDateTime(task.createdAt)}","${formatDateTime(task.updatedAt)}"\n`;
+                });
+
+                downloadCSV(csvContent, '任务清单.csv');
+            }
+
+            // 复制任务记录到剪贴板
+            function copyRecords() {
+                if (taskState.records.length === 0) {
+                    alert('暂无任务记录可复制');
+                    return;
+                }
+
+                const recordsText = taskState.records.map(record => {
+                    const startDate = formatDate(record.startTime);
+                    const startTime = formatTimeShort(record.startTime);
+                    const endTime = formatTimeShort(record.endTime);
+                    const endReason = {
+                        'completed': '已完成',
+                        'paused': '已暂停',
+                        'cancelled': '已取消'
+                    }[record.endType];
+
+                    return `${startDate} ${startTime}-${endTime} ${record.taskName} 用时${record.duration}分钟 ${endReason}`;
+                }).join('\n');
+
+                navigator.clipboard.writeText(recordsText).then(() => {
+                    alert('任务记录已复制到剪贴板');
+                }).catch(err => {
+                    console.error('复制失败:', err);
+                    alert('复制失败，请重试');
+                });
+            }
+
+            function downloadCSV(content, filename) {
+                const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.setAttribute('href', url);
+                link.setAttribute('download', filename);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+
+            /* ================= 随手记录模块 ================= */
+            const noteForm = document.getElementById('noteForm');
+            const noteContent = document.getElementById('noteContent');
+            const notesContainer = document.getElementById('notesContainer');
+            const noteCount = document.getElementById('noteCount');
+            const emptyState = document.getElementById('emptyState');
+            const copyAllBtn = document.getElementById('copyAllBtn');
+            const cutAllBtn = document.getElementById('cutAllBtn');
+            const clearAllBtn = document.getElementById('clearAllBtn');
+            const tagContainer = document.getElementById('tagContainer');
+
+            // 可选标签
+            const TAG_LIST = ['待办', 'BUG', '需求', '关注', '风险', '随记', '亲子', '阅读', 'DPM', 'CMS', '中粮', '华能', '莱博'];
+            // 已选标签（按选择顺序保存）
+            const selectedTags = [];
+            // 已选标签的本地存储键名
+            const SELECTED_TAGS_KEY = 'selectedTags';
+
+            // 读取上次选中的标签作为默认选中
+            function loadSelectedTags() {
+                let saved = [];
+                try {
+                    saved = JSON.parse(localStorage.getItem(SELECTED_TAGS_KEY)) || [];
+                } catch (err) {
+                    saved = [];
+                }
+                if (!Array.isArray(saved)) return;
+                saved.forEach(tag => {
+                    if (TAG_LIST.includes(tag) && !selectedTags.includes(tag)) {
+                        selectedTags.push(tag);
+                    }
+                });
+            }
+
+            // 保存当前选中的标签
+            function saveSelectedTags() {
+                localStorage.setItem(SELECTED_TAGS_KEY, JSON.stringify(selectedTags));
+            }
+
+            // 渲染标签选择区
+            function renderTags() {
+                tagContainer.innerHTML = '';
+                TAG_LIST.forEach(tag => {
+                    const chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'tag-chip' + (selectedTags.includes(tag) ? ' tag-chip-active' : '');
+                    chip.textContent = tag;
+                    chip.addEventListener('click', () => toggleTag(tag, chip));
+                    tagContainer.appendChild(chip);
+                });
+            }
+
+            // 切换标签选中状态
+            function toggleTag(tag, chip) {
+                const index = selectedTags.indexOf(tag);
+                if (index === -1) {
+                    selectedTags.push(tag);
+                    chip.classList.add('tag-chip-active');
+                } else {
+                    selectedTags.splice(index, 1);
+                    chip.classList.remove('tag-chip-active');
+                }
+                saveSelectedTags();
+            }
+
+            // 创建笔记元素
+            function createNoteElement(note) {
+                const noteDiv = document.createElement('div');
+                noteDiv.className = 'bg-slate-50 rounded-lg p-4 slide-in';
+
+                const formattedDate = formatDateTime(new Date(note.timestamp));
+
+                noteDiv.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <p class="text-gray-800 whitespace-pre-wrap break-words">${escapeHtml(note.content)}</p>
+                        </div>
+                        <button class="text-gray-400 hover:text-red-500 ml-3"
+                                onclick="deleteNote(${note.id})"
+                                aria-label="删除笔记">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="mt-2 text-xs text-gray-500 flex items-center">
+                        <i class="fa fa-clock-o mr-1"></i>
+                        <span>${formattedDate}</span>
+                    </div>
+                `;
+
+                return noteDiv;
+            }
+
+            // 加载笔记
+            function loadNotes() {
+                const notes = JSON.parse(localStorage.getItem('notes')) || [];
+
+                noteCount.textContent = `共 ${notes.length} 条记录`;
+
+                if (notes.length === 0) {
+                    emptyState.classList.remove('hidden');
+                } else {
+                    emptyState.classList.add('hidden');
+                }
+
+                notesContainer.innerHTML = '';
+                notesContainer.appendChild(emptyState);
+
+                // 按时间倒序排列，最新的在最上面
+                notes.reverse().forEach(note => {
+                    notesContainer.appendChild(createNoteElement(note));
+                });
+            }
+
+            // 添加笔记
+            function addNote() {
+                const rawContent = noteContent.value.trim();
+                if (!rawContent) return;
+
+                // 选中的标签都转为 #xxx 加到内容前面，首个标签前保留一个空格
+                const prefixParts = selectedTags.map(item => `#${item}`);
+                const content = ` ${prefixParts.join(' ')} ${rawContent}`;
+
+                const note = {
+                    id: Date.now(),
+                    content: content,
+                    timestamp: new Date().toISOString()
+                };
+
+                let notes = JSON.parse(localStorage.getItem('notes')) || [];
+                notes.push(note);
+                localStorage.setItem('notes', JSON.stringify(notes));
+
+                // 清空输入框，保留已选标签作为下次记录的默认标签
+                noteContent.value = '';
+                loadNotes();
+                noteContent.focus();
+            }
+
+            // 删除笔记（供行内 onclick 调用）
+            window.deleteNote = function (id) {
+                if (confirm('确定要删除这条笔记吗？')) {
+                    let notes = JSON.parse(localStorage.getItem('notes')) || [];
+                    notes = notes.filter(note => note.id !== id);
+                    localStorage.setItem('notes', JSON.stringify(notes));
+                    loadNotes();
+                }
+            };
+
+            // 清空所有笔记
+            function clearAllNotes() {
+                if (confirm('确定要清空所有笔记吗？')) {
+                    if (confirm('此操作不可恢复，确定要继续吗？')) {
+                        localStorage.removeItem('notes');
+                        loadNotes();
+                    }
+                }
+            }
+
+            // 生成笔记的 Markdown 文本（时间正序）
+            function buildNotesText(notes) {
+                let markdownContent = '';
+                const sortedNotes = [...notes].sort((a, b) => {
+                    return new Date(a.timestamp) - new Date(b.timestamp);
+                });
+                sortedNotes.forEach(note => {
+                    markdownContent += `${formatDateTime(new Date(note.timestamp))}：${note.content}\n\n`;
+                });
+                return markdownContent;
+            }
+
+            // 全部复制
+            function copyAllNotes() {
+                const notes = JSON.parse(localStorage.getItem('notes')) || [];
+                if (notes.length === 0) {
+                    alert('没有可复制的笔记记录');
+                    return;
+                }
+
+                navigator.clipboard.writeText(buildNotesText(notes)).then(() => {
+                    copyAllBtn.textContent = '已复制';
+                    copyAllBtn.disabled = true;
+                    copyAllBtn.classList.add('bg-green-500');
+
+                    setTimeout(() => {
+                        copyAllBtn.textContent = '复制';
+                        copyAllBtn.disabled = false;
+                        copyAllBtn.classList.remove('bg-green-500');
+                    }, 2000);
+                }).catch(err => {
+                    console.error('复制失败:', err);
+                    alert('复制失败，请手动复制');
+                });
+            }
+
+            // 剪贴（复制并清空）
+            function cutAllNotes() {
+                const notes = JSON.parse(localStorage.getItem('notes')) || [];
+                if (notes.length === 0) {
+                    alert('没有可剪贴的笔记记录');
+                    return;
+                }
+
+                if (!confirm('确定要剪贴所有笔记吗？此操作将复制所有笔记到剪贴板并删除所有记录。')) {
+                    return;
+                }
+
+                navigator.clipboard.writeText(buildNotesText(notes)).then(() => {
+                    localStorage.removeItem('notes');
+                    loadNotes();
+
+                    cutAllBtn.textContent = '已剪贴';
+                    cutAllBtn.disabled = true;
+                    cutAllBtn.classList.add('bg-green-500');
+
+                    setTimeout(() => {
+                        cutAllBtn.textContent = '剪贴';
+                        cutAllBtn.disabled = false;
+                        cutAllBtn.classList.remove('bg-green-500');
+                    }, 2000);
+                }).catch(err => {
+                    console.error('剪贴失败:', err);
+                    alert('剪贴失败，请手动复制');
+                });
+            }
+
+            noteForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                addNote();
+            });
+
+            clearAllBtn.addEventListener('click', clearAllNotes);
+            copyAllBtn.addEventListener('click', copyAllNotes);
+            cutAllBtn.addEventListener('click', cutAllNotes);
+
+            /* ================= 初始化 ================= */
+            // 任务模块
+            loadTaskData();
+            bindTaskEvents();
+            renderTasks();
+            renderRecords();
+            updateTodayTotalTime();
+
+            // 笔记模块
+            loadSelectedTags();
+            renderTags();
+            loadNotes();
+
+            // 供行内 onclick 调用的全局函数
+            window.startTask = startTask;
+            window.showEditRecordModal = showEditRecordModal;
+        });
+    </script>
+</body>
+</html>
